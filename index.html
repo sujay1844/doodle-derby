@@ -48,8 +48,8 @@
   <div class="dock">
     <div class="graph"><canvas id="chart"></canvas><div id="marks"></div></div>
     <div class="coach">
-      <div role="group" aria-label="Coach says" id="coach"></div>
-      <div role="group" aria-label="View" class="row"><button type="button" class="tool" id="xray" aria-pressed="false">X-ray</button><button type="button" class="tool" id="fast" aria-pressed="false">Hurry up</button><button type="button" class="tool" id="clipBtn">Make a clip</button></div>
+      <div><p id="coachCap" class="cap"><b>Strategy</b> <span id="coachNote"></span></p><div role="group" aria-labelledby="coachCap" id="coach"></div></div>
+      <div><p id="viewCap" class="cap"><b>View and speed</b></p><div role="group" aria-labelledby="viewCap" class="row"><button type="button" class="tool" id="xray" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 15.5 7-7"/><circle cx="16" cy="5.2" r="2.3"/><circle cx="18.8" cy="8" r="2.3"/><circle cx="5.2" cy="16" r="2.3"/><circle cx="8" cy="18.8" r="2.3"/></svg>X-ray</button><button type="button" class="tool" id="fast" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 6 8 6-8 6zM12.5 6l8 6-8 6z"/></svg>Hurry up</button><button type="button" class="tool" id="clipBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11.5v10H3zM14.5 11 21 7.5v9L14.5 13"/></svg>Make a clip</button></div></div>
     </div>
     <div class="act"><p id="form"></p><button type="button" class="btn main" id="toRace">Go racing</button></div>
   </div>
