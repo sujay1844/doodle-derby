@@ -25,7 +25,7 @@ const Art = (() => {
       const mask = Rig.silhouette(data.strokes); this.loops = Rig.outline(mask).map(bind);
       this.strokes = data.strokes.map(s => {
         const p = s.p, q = [[p[0], p[1]]]; for (let i = 2; i < p.length; i += 2) { const [x, y] = q[q.length - 1], d = Math.hypot(p[i] - x, p[i + 1] - y), m = Math.max(1, Math.ceil(d / 14)); for (let k = 1; k <= m; k++) q.push([x + (p[i] - x) * k / m, y + (p[i + 1] - y) * k / m]); }
-        if (q.length === 1) q.push([q[0][0] + .5, q[0][1]]); return { c: INKS[s.c], lw: s.s * SCALE, ...bind(q) };
+        if (q.length === 1) q.push([q[0][0] + .5, q[0][1]]); return { c: INKS[s.c], lw: s.s * SCALE + 0.03, ...bind(q) };
       });
       const eyes = data.eyes.length ? data.eyes : Skin.autoEyes(data); this.eyes = eyes.map(e => ({ r: e.r * SCALE, px: 0, py: 0, vx: 0, vy: 0, ...bind([[e.x, e.y]]) }));
       // Fill colour: the most-used ink, let down with white.
@@ -117,7 +117,7 @@ const Art = (() => {
     const base = mix(v.far[1], '#1d1a3a', 0.35);
     g.fillStyle = base; g.fillRect(0, 40, w, h); for (let r = 0; r < 4; r++) {
       const y = 78 + r * 42; g.fillStyle = mix(base, '#ffffff', 0.06 + r * 0.05); g.fillRect(0, y, w, 42);
-      for (let i = 0; i < 40; i++) { const k = r * 53 + i, x = (i + 0.5) * 30 + (r & 1) * 12 - 6 + noise[k] * 5, up = (k + frame) & 1 ? 5 : 0; if (hash(k * 3 + 1) < 0.1) continue; const sh = shirts[Math.floor(hash(k * 5) * 7)], sk = skins[Math.floor(hash(k * 7 + 2) * 5)]; g.fillStyle = sh; g.beginPath(); g.roundRect(x - 10, y - 4 - up, 20, 30, 8); g.fill(); if (hash(k * 11) > 0.72) { g.strokeStyle = sh; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 7, y + 4 - up); g.lineTo(x - 13, y - 20 - up * 2); g.moveTo(x + 7, y + 4 - up); g.lineTo(x + 13, y - 20 - up * 2); g.stroke(); } blob(g, x, y - 13 - up, 9, sk); g.fillStyle = INK; g.fillRect(x + 1, y - 15 - up, 2.4, 3.4); g.fillRect(x + 5.5, y - 15 - up, 2.4, 3.4); if (hash(k * 13) > 0.7) { g.fillStyle = shirts[Math.floor(hash(k * 17) * 7)]; g.beginPath(); g.arc(x, y - 16 - up, 9.5, Math.PI, 0); g.fill(); } }
+      for (let q = -1; q < 41; q++) { const i = (q + 40) % 40, k = r * 53 + i, x = (q + 0.5) * 30 + (r & 1) * 12 - 6 + noise[k] * 5, up = (k + frame) & 1 ? 5 : 0; if (hash(k * 3 + 1) < 0.1) continue; const sh = shirts[Math.floor(hash(k * 5) * 7)], sk = skins[Math.floor(hash(k * 7 + 2) * 5)]; g.fillStyle = sh; g.beginPath(); g.roundRect(x - 10, y - 4 - up, 20, 30, 8); g.fill(); if (hash(k * 11) > 0.72) { g.strokeStyle = sh; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 7, y + 4 - up); g.lineTo(x - 13, y - 20 - up * 2); g.moveTo(x + 7, y + 4 - up); g.lineTo(x + 13, y - 20 - up * 2); g.stroke(); } blob(g, x, y - 13 - up, 9, sk); g.fillStyle = INK; g.fillRect(x + 1, y - 15 - up, 2.4, 3.4); g.fillRect(x + 5.5, y - 15 - up, 2.4, 3.4); if (hash(k * 13) > 0.7) { g.fillStyle = shirts[Math.floor(hash(k * 17) * 7)]; g.beginPath(); g.arc(x, y - 16 - up, 9.5, Math.PI, 0); g.fill(); } }
     }
     g.fillStyle = mix(v.top, '#ffffff', 0.12); g.fillRect(0, 34, w, 10); // canopy edge with bunting
     for (let i = 0; i < 30; i++) { g.fillStyle = shirts[i % 7]; g.beginPath(); g.moveTo(i * 40 + 4, 44); g.lineTo(i * 40 + 36, 44); g.lineTo(i * 40 + 20, 68); g.fill(); }
@@ -131,7 +131,7 @@ const Art = (() => {
   // view: { W, H, x, y, s, floor } - world point (x, y) lands at (W/2 + (px - x) * s, floor - (py - y) * s)
   const sx = (v, x) => v.W / 2 + (x - v.x) * v.s, sy = (v, y) => v.floor - (y - v.y) * v.s;
   function strip(g, img, v, par, base, h, alpha = 1) { const k = h / img.height, w = img.width * k; let x = -((v.x * v.s * par) % w); if (x > 0) x -= w; g.globalAlpha = alpha; for (; x < v.W; x += w) g.drawImage(img, x, base - h, w + 1, h); g.globalAlpha = 1; }
-  const laneShift = k => [-0.16 * k, 0.4 * k];
+  const laneShift = k => [-0.2 * k, 0.47 * k];
 
   function backdrop(g, v, track, o) {
     const p = venue(track, o.dark), { W, H } = v, t = o.time || 0, far = laneShift(o.lanes || 2), hz = Math.min(sy(v, far[1]) + v.s * 0.1, H * 0.93);
@@ -171,7 +171,7 @@ const Art = (() => {
   function arch(g, v, id, o, front) {
     const n = o.lanes || 2, y0 = Sim.heightAt(id, LENGTH), [a, b] = front ? laneShift(-0.3) : laneShift(n + .15), X = sx(v, LENGTH + .2 + a), Y = sy(v, y0 + b), h = 3.6 * v.s; if (X < -200 * v.s || X > v.W + 200) return;
     g.fillStyle = front ? '#fff7ee' : '#d9d2e8'; g.fillRect(X - v.s * .07, Y - h, v.s * .14, h); g.fillStyle = '#e4372f'; for (let k = 0; k < 6; k++) g.fillRect(X - v.s * .07, Y - h + k * h / 6, v.s * .14, h / 12); if (!front) return;
-    const [c, d] = laneShift(n + .15), X2 = sx(v, LENGTH + .2 + c), Y2 = sy(v, y0 + d) - h; g.fillStyle = INK; g.beginPath(); g.moveTo(X, Y - h); g.lineTo(X2, Y2); g.lineTo(X2, Y2 + v.s * .5); g.lineTo(X, Y - h + v.s * .5); g.fill();
+    const [c, d] = laneShift(n + .15), X2 = sx(v, LENGTH + .2 + c), Y2 = sy(v, y0 + d) - h; for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) { const p = t => X + (X2 - X) * t, q = (t, u) => Y - h + (Y2 - Y + h) * t + v.s * .28 * u; g.fillStyle = (i + j) & 1 ? '#fff' : INK; g.beginPath(); g.moveTo(p(i / 8), q(i / 8, j)); g.lineTo(p((i + 1) / 8), q((i + 1) / 8, j)); g.lineTo(p((i + 1) / 8), q((i + 1) / 8, j + 1)); g.lineTo(p(i / 8), q(i / 8, j + 1)); g.fill(); }
   }
   function shadow(g, v, c, id, lane) { const [a, b] = laneShift(lane); let m = Infinity; for (let i = 0; i < c.nb; i++) m = Math.min(m, c.y[i]); const x = c.x[0], y = Sim.heightAt(id, x), k = clamp(1 - (m - y - .3) * .4, .25, 1); g.fillStyle = `rgba(29,16,50,${.26 * k})`; g.beginPath(); g.ellipse(sx(v, x + a), sy(v, y + b), v.s * (.55 + c.size * .55) * k, v.s * .1, 0, 0, TAU); g.fill(); }
   // Run draw(ctx) in world space for something standing in a lane.
