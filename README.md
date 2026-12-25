@@ -1,0 +1,51 @@
+# Doodle Derby
+
+Draw a creature, watch it learn to walk, then race it.
+
+[![Captain Pickle, a purple doodle, learns to walk and then races on hurdles, hills, ice and the moon](clips/demo.gif)](clips/demo.mp4)
+
+[Watch the full demo with sound](clips/demo.mp4) (52 seconds, 1080p).
+
+You doodle a body on a sheet of paper. The game finds its limbs, gives it bones and joints, and drops it on a track. It falls over a lot. A few hundred attempts later it has usually worked out some way of getting to the finish line, and it is rarely the way you had in mind.
+
+## Play
+
+Open `index.html` in a browser. There is nothing to install or build. If you would rather use a local server:
+
+```bash
+python3 -m http.server 8765
+```
+
+Then go to http://localhost:8765.
+
+1. Draw something with legs. Or without, snakes do fine. "Lend me one" hands you a ready-made doodle.
+2. Press "Bring it to life" and watch it practise. The strategy buttons change what it gets rewarded for, so "Bounce" and "Walk nicely" breed quite different animals.
+3. Pick a track and three rivals, then race. There are five tracks: a flat dash, hills, hurdles, an ice rink with almost no grip, and the moon.
+
+Your creatures are saved in the browser. To send one to a friend, share its text code or its card. The card is a PNG with the creature packed inside it, brain included.
+
+## How it works
+
+**From doodle to skeleton.** `js/rig.js` turns the pen strokes into a solid shape, finds the limbs, and places joints with limits.
+
+**Physics.** `js/sim.js` is a small 2D physics engine written for this game. It only uses arithmetic and square roots that every browser computes identically, so a race plays out the same on every device.
+
+**Learning.** Each joint listens to 13 sensor values. `js/evo.js` tunes the weights with an evolution strategy called MA-ES. It makes a batch of slightly different brains, keeps what the best ones had in common, and tries again. `js/trainer.js` runs the attempts on up to eight web workers.
+
+**Drawing.** `js/art.js` draws the crowd, the scenery and the tracks in code with a shaky line. `tools/edges.js` generates `edges.css`, the wobbly borders on the buttons and panels.
+
+**Sound.** `js/sound.js` synthesises all of it. There are no audio files.
+
+There are no libraries. The one thing the page downloads is the [Shantell Sans](https://fonts.google.com/specimen/Shantell+Sans) font, and it falls back to a system font when offline.
+
+## Files
+
+| Path | What is in it |
+| --- | --- |
+| `js/game.js` | Screens, camera, racing, saving and sharing |
+| `js/pad.js` | The drawing sheet |
+| `js/codec.js` | Creatures as short text codes |
+| `js/film.js` | The short clips you can export |
+| `data/house.js` | The house creatures and their trained brains |
+| `tools/` | Node scripts that trained the house creatures and test the rigging |
+| `clips/` | The demo video and its preview |
