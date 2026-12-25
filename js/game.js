@@ -39,7 +39,7 @@
   addEventListener('keydown', e => { if (mode === 'draw' && (e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); Pad.undo(); } });
   let lend = Math.floor(Math.random() * house.length); $('surprise').onclick = () => { const h = house[lend++ % house.length]; Pad.load(h.strokes, h.eyes); Pad.borrowed = h.name; };
   Pad.onChange = () => {
-    const b = Pad.built, any = Pad.strokes.length > 0; $('padHint').hidden = any; $('alive').disabled = !b?.rig && b?.why !== 'blob'; $('undo').disabled = !Pad.canUndo(); store.set('sheet', { s: Pad.strokes, e: Pad.eyes });
+    const b = Pad.built, any = Pad.strokes.length > 0; $('padHint').hidden = any || Pad.drawing; $('alive').disabled = !b?.rig && b?.why !== 'blob'; $('undo').disabled = !Pad.canUndo(); store.set('sheet', { s: Pad.strokes, e: Pad.eyes });
     if (!any) Pad.borrowed = null; if (!b || !any) { if (!any) $('rigNote').textContent = ''; return; }
     if (Rig.stranded(b)) $('rigNote').textContent = 'Nothing to stand on, so it will grow a pair of legs.';
     else if (b.rig) { const c = new Sim.Creature(b.rig, null, 'dash'), leaf = i => !b.rig.joints.some(j => j[0] === i), feet = [...c.foot].filter((f, i) => f && leaf(i)).length, n = b.rig.joints.length; $('rigNote').textContent = `${n} joint${n > 1 ? 's' : ''}, ${!c.legged ? 'built low to the ground' : feet === 1 ? 'one leg to stand on' : `standing on ${feet} feet`}. ${n < 3 ? 'More limbs would help.' : 'Looks lively.'}`; }

@@ -1,7 +1,7 @@
 // The drawing sheet.
 const Pad = (() => {
   const el = document.getElementById('pad'), g = el.getContext('2d'), K = el.width / Rig.W; let strokes = [], eyes = [], past = [], cur = null, built = null, timer = 0, overlay = 0;
-  const api = { ink: 0, size: 14, mode: 'draw', onChange() {}, get strokes() { return strokes; }, get eyes() { return eyes; }, get built() { return built; } };
+  const api = { ink: 0, size: 14, mode: 'draw', onChange() {}, get strokes() { return strokes; }, get eyes() { return eyes; }, get built() { return built; }, get drawing() { return !!cur; } };
   const snap = () => { past.push([strokes.slice(), eyes.slice()]); if (past.length > 80) past.shift(); };
   const pos = e => { const r = el.getBoundingClientRect(); return [Math.max(2, Math.min(Rig.W - 2, (e.clientX - r.left) / r.width * Rig.W)), Math.max(2, Math.min(Rig.H - 2, (e.clientY - r.top) / r.height * Rig.H))]; };
   // Drop points that barely change the line.
