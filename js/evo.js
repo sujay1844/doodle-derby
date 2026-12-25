@@ -68,7 +68,7 @@ function defineEvo() {
     constructor(Sim, rig, track, { pop = 48, seed = 1, mean, coach = Sim.COACH } = {}) {
       this.Sim = Sim; this.rig = rig; this.track = track; this.coach = coach; this.pop = pop; this.seed = seed;
       this.legged = new Sim.Creature(rig, null, track).legged;
-      this.strict = this.legged; this.T = mean ? 12 : 5; this.gen = 0; this.attempts = 0; this.stood = 0;
+      this.strict = this.legged; this.T = mean ? 12 : 5; this.longest = Sim.ground[track].flat ? 14 : Sim.RACE_TIME; this.gen = 0; this.attempts = 0; this.stood = 0;
       this.champ = null; this.history = []; this.start(mean, mean ? 0.25 : 0.5);
     }
     start(mean, sigma) {
@@ -87,7 +87,7 @@ function defineEvo() {
       let note = null, better = false;
       if (!this.champ || race.score > this.champ.score) { better = true; this.champ = { ...race, g: this.litter[idx[0]], gen: this.gen, attempts: this.attempts }; this.stale = 0; } else this.stale++;
       // Lengthen the course as it stops falling over.
-      if (top.t >= this.T - 0.05 && this.T < this.Sim.RACE_TIME && this.gen % 2 === 0) this.T = Math.min(this.Sim.RACE_TIME, this.T + (this.T > 12 ? 3 : 1));
+      if (top.t >= this.T - 0.05 && this.T < this.longest && this.gen % 2 === 0) this.T = Math.min(this.longest, this.T + (this.T > 12 ? 3 : 1));
       // Some bodies cannot stand. After a fair try, let them crawl.
       if (this.strict && this.gen >= 45 && this.stood < 3) { this.strict = false; this.T = 6; this.champ && (this.champ.score = -1e9); this.start(null, 0.5); note = 'crawl'; }
       const e = { gen: this.gen, attempts: this.attempts, dist: this.champ.dist, time: this.champ.time, g: this.litter[idx[0]], first: this.litter[0], rough: this.litter[idx[idx.length >> 1]] };

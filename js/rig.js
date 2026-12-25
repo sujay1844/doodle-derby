@@ -136,6 +136,14 @@ const Rig = (() => {
     cuts.push(line.length - 1); const out = []; for (let k = 0; k < n; k++) out.push(line.slice(cuts[k], cuts[k + 1] + 1)); return out.filter(s => s.length > 1);
   }
 
+  // Small doodles grow to a proper racing size. Eyes come along.
+  function fit(strokes, eyes = []) {
+    let x0 = W, x1 = 0, y0 = HT, y1 = 0; for (const { p, s } of strokes) for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i] - s / 2); x1 = Math.max(x1, p[i] + s / 2); y0 = Math.min(y0, p[i + 1] - s / 2); y1 = Math.max(y1, p[i + 1] + s / 2); }
+    const k = Math.min(460 / (x1 - x0), 340 / (y1 - y0)); if (k <= 1 && x0 >= 0 && y0 >= 0 && x1 <= W && y1 <= HT) return { strokes, eyes };
+    const X = x => Math.round(W / 2 + (x - (x0 + x1) / 2) * k), Y = y => Math.round(HT / 2 + (y - (y0 + y1) / 2) * k);
+    return { strokes: strokes.map(q => ({ ...q, s: Math.round(q.s * k), p: q.p.map((v, i) => i & 1 ? Y(v) : X(v)) })), eyes: eyes.map(e => ({ x: X(e.x), y: Y(e.y), r: Math.round(e.r * k) })) };
+  }
+
   // Returns { rig } or { why } when the doodle cannot move.
   function build(strokes) {
     const mask = silhouette(strokes); if (!mask) return { why: 'empty' };
@@ -213,6 +221,19 @@ const Rig = (() => {
     });
     return { rig: reroot({ bodies, joints }), mask };
   }
+  // A body with nothing to push with: no limbs, or a big belly lying on the floor.
+  function stranded({ rig, why }) {
+    if (!rig) return why === 'blob'; const low = b => Math.max(...b.map(([, y1, , y2, r]) => Math.max(y1, y2) + r)), mass = b => b.reduce((s, [x1, y1, x2, y2, r]) => s + Math.hypot(x2 - x1, y2 - y1) * 2 * r + 3.14 * r * r, 0);
+    return mass(rig.bodies[0]) > 0.5 * rig.bodies.reduce((s, b) => s + mass(b), 0) && rig.bodies.slice(1).every(b => low(b) < low(rig.bodies[0]) + 4);
+  }
+  // The doodle as it will live: a proper size, with legs grown if it needs them.
+  function hatch(strokes, eyes) {
+    const b = build(strokes); if (!stranded(b)) { const f = fit(strokes, eyes); return { ...f, rig: build(f.strokes).rig || b.rig }; }
+    const xs = [], floor = []; for (let i = 0; i < N; i++) if (b.mask[i]) { const x = i % GW; xs.push(x); floor[x] = Math.max(floor[x] || 0, (i / GW) | 0); } xs.sort((a, b) => a - b);
+    const { s, c } = strokes[0], w = Math.max(s, 12), L = Math.max(45, toUnit(xs[xs.length - 1]) * 0.35 - toUnit(xs[0]) * 0.35);
+    const legs = [0.2, 0.8].map(f => { const x = xs[Math.floor(f * xs.length)], X = toUnit(x), Y = toUnit(floor[x]); return { s: w, c, p: [X, Y - w, X - 6, Y + L * 0.5, X, Y + L, X + w * 1.6, Y + L].map(Math.round) }; });
+    const f = fit([...strokes, ...legs], eyes); return { ...f, rig: build(f.strokes).rig, grew: true };
+  }
   // No limbs at all: a long shape becomes a chain.
   function snake(limbs, pt, mask) {
     const a = limbs[0].map(pt), b = limbs[1] && limbs[1][0] === limbs[0][0] ? limbs[1].map(pt) : []; let line = b.slice(1).reverse().concat(a);
@@ -244,6 +265,6 @@ const Rig = (() => {
     while (seg.size) { const s = seg.keys().next().value, loop = []; let k = s; while (seg.has(k)) { const b = seg.get(k); seg.delete(k); loop.push([toUnit(b[0] / 2), toUnit(b[1] / 2)]); k = key(...b); } if (loop.length > 20) loops.push(loop); }
     return loops.map(l => { for (let pass = 0; pass < 3; pass++) l = l.map((p, i) => { const a = l[(i + l.length - 1) % l.length], b = l[(i + 1) % l.length]; return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4]; }); return l.filter((_, i) => i % 3 === 0); });
   }
-  return { build, silhouette, outline, W, H: HT, MAX_JOINTS };
+  return { build, hatch, stranded, silhouette, outline, W, H: HT, MAX_JOINTS };
 })();
 if (typeof module !== 'undefined') module.exports = { Rig };

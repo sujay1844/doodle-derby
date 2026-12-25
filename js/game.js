@@ -39,10 +39,11 @@
   addEventListener('keydown', e => { if (mode === 'draw' && (e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); Pad.undo(); } });
   let lend = Math.floor(Math.random() * house.length); $('surprise').onclick = () => { const h = house[lend++ % house.length]; Pad.load(h.strokes, h.eyes); Pad.borrowed = h.name; };
   Pad.onChange = () => {
-    const b = Pad.built, any = Pad.strokes.length > 0; $('padHint').hidden = any; $('alive').disabled = !b?.rig; $('undo').disabled = !Pad.canUndo(); store.set('sheet', { s: Pad.strokes, e: Pad.eyes });
+    const b = Pad.built, any = Pad.strokes.length > 0; $('padHint').hidden = any; $('alive').disabled = !b?.rig && b?.why !== 'blob'; $('undo').disabled = !Pad.canUndo(); store.set('sheet', { s: Pad.strokes, e: Pad.eyes });
     if (!any) Pad.borrowed = null; if (!b || !any) { if (!any) $('rigNote').textContent = ''; return; }
-    if (b.rig) { const c = new Sim.Creature(b.rig, null, 'dash'), leaf = i => !b.rig.joints.some(j => j[0] === i), feet = [...c.foot].filter((f, i) => f && leaf(i)).length, n = b.rig.joints.length; $('rigNote').textContent = `${n} joint${n > 1 ? 's' : ''}, ${!c.legged ? 'built low to the ground' : feet === 1 ? 'one leg to stand on' : `standing on ${feet} feet`}. ${n < 3 ? 'More limbs would help.' : 'Looks lively.'}`; }
-    else $('rigNote').textContent = { blob: 'A fine blob, but it has nothing to push with. Add a leg.', tiny: 'Bigger! It needs room for bones.' }[b.why] || '';
+    if (Rig.stranded(b)) $('rigNote').textContent = 'Nothing to stand on, so it will grow a pair of legs.';
+    else if (b.rig) { const c = new Sim.Creature(b.rig, null, 'dash'), leaf = i => !b.rig.joints.some(j => j[0] === i), feet = [...c.foot].filter((f, i) => f && leaf(i)).length, n = b.rig.joints.length; $('rigNote').textContent = `${n} joint${n > 1 ? 's' : ''}, ${!c.legged ? 'built low to the ground' : feet === 1 ? 'one leg to stand on' : `standing on ${feet} feet`}. ${n < 3 ? 'More limbs would help.' : 'Looks lively.'}`; }
+    else $('rigNote').textContent = b.why === 'tiny' ? 'Bigger! It needs room for bones.' : '';
   };
   function tickDraw() {
     if (time > paradeNext && parade.length < 5) { const c = house[paradeK++ % house.length]; parade.push({ c, run: new Sim.Creature(c.rig, brainFor(c, 'dash'), 'dash'), lane: [.4, 1.5, 2.5][paradeK % 3] }); paradeNext = time + 2.6; }
@@ -53,12 +54,12 @@
   // ---------- 2. birth ----------
   let birth = null;
   $('alive').onclick = () => {
-    const b = Pad.now(); if (!b.rig) return; const strokes = Pad.strokes.map(s => ({ ...s, p: s.p.slice() })), eyes = Pad.eyes.map(e => ({ ...e }));
-    adopt({ id: Date.now().toString(36), name: Pad.borrowed && mine.every(m => m.name !== Pad.borrowed + ' Jr.') ? Pad.borrowed + ' Jr.' : pick(A) + ' ' + pick(B), trainer: store.get('trainer', ''), strokes, eyes, rig: b.rig, brains: {}, story: {} });
+    const b = Pad.now(); if (!b.rig && b.why !== 'blob') return; const { strokes, eyes, rig, grew } = Rig.hatch(Pad.strokes.map(s => ({ ...s, p: s.p.slice() })), Pad.eyes.map(e => ({ ...e }))); if (!rig) return;
+    adopt({ id: Date.now().toString(36), name: Pad.borrowed && mine.every(m => m.name !== Pad.borrowed + ' Jr.') ? Pad.borrowed + ' Jr.' : pick(A) + ' ' + pick(B), trainer: store.get('trainer', ''), strokes, eyes, rig, grew, brains: {}, story: {} });
     track = 'dash'; $('draw').querySelector('.sheet').classList.add('gone'); Sound.whoosh(); setTimeout(startBirth, calm.matches ? 0 : 420);
   };
   function adopt(c) { cur = c; skin = skinOf(c); $('name').value = c.name; }
-  function startBirth() { bits.p = []; birth = { t: 0, n: 0, run: new Sim.Creature(cur.rig, null, track) }; $('attemptWord').textContent = ''; $('attempt').textContent = ''; diary('Finding the limbs…'); go('birth'); }
+  function startBirth() { bits.p = []; birth = { t: 0, n: 0, run: new Sim.Creature(cur.rig, null, track) }; $('attemptWord').textContent = ''; $('attempt').textContent = ''; diary(cur.grew ? 'No legs? It grew some.' : 'Finding the limbs…'); go('birth'); }
   function tickBirth() {
     const b = birth; b.t += STEP; const nj = cur.rig.joints.length, due = Math.floor((b.t - .5) / 1.1 * nj); while (b.n < Math.min(due, nj)) { Sound.bone(b.n++); if (b.n === 1) diary('Growing bones…'); if (b.n === nj) diary('Attaching muscles…'); }
     if (b.t > 2.2 && !b.fell) { b.fell = 1; Sound.drop(); } if (b.t > 2.62 && !b.land) { b.land = 1; Sound.boing(); bits.puff(b.run.x[0], 0, .7, '#fff4e6', 14, 1.6); } if (b.t > 3.5) startLearn();
@@ -75,7 +76,7 @@
     trainer?.stop(); go('learn'); $('attemptWord').textContent = 'Attempt'; told = {}; latest = null; cohort = null; replay = null; camX = 0; const c = cur, t = track; c.story[t] ||= []; coachK = 0; syncCoach(); $('fast').setAttribute('aria-pressed', false); if (c.brains[t]) diary('Back to school.'); else if (c.brains.dash) diary(`New ground: ${Sim.TRACKS[t].name}.`);
     trainer = new Trainer(c, t, (o, litter) => {
       const s = trainer.school, ch = s.champ, first = s.history.length === 1 && trainer.fresh; const ghosts = []; for (let i = 1; i < litter.length && ghosts.length < 11; i += 4) ghosts.push(litter[i]);
-      latest = { gen: s.gen, n: s.attempts, g: first ? litter[0] : o.e.g, ghosts, first }; if (first) latest.n = 1;
+      latest = { gen: s.gen, n: s.attempts, g: first ? litter[0] : ch.g, ghosts, first }; if (first) latest.n = 1;
       if (o.better || !c.brains[t]) { const was = c.brains[t]; c.brains[t] = { g: ch.g, attempts: s.attempts, time: ch.time, dist: ch.dist, t: ch.t }; if (was?.time && ch.time && ch.time < was.time - .15 && s.gen > 5) diary(`New best: ${fmt(ch.time)}.`); }
       c.brains[t].attempts = s.attempts;
       const st = c.story[t], want = [1, 4, 11, 28, 70, 160]; if (trainer.fresh && want.includes(s.gen)) st.push({ attempts: first ? 1 : s.attempts, g: Array.from(first ? litter[0] : o.e.g) });
@@ -89,11 +90,11 @@
   function newCohort(src) { bits.p = []; const mk = q => new Sim.Creature(cur.rig, q, track); cohort = { k: ++cohortK, src, run: mk(src.g), ghosts: src.ghosts.map(mk), age: 0, down: 0 }; camX = Math.min(camX, 3); $('attempt').textContent = big(src.n); }
   function tickLearn() {
     if (!latest) return; if (!cohort || (cohort.done && !cohort.wait--)) newCohort(replay || latest); const c = cohort, r = c.run;
-    if (!c.done) { const was = r.finish; r.step(); c.age += STEP; steps(r, .8, track, 1); for (const q of c.ghosts) if (!q.finish && q.t < 9) q.step(); const down = r.legged && r.touch[0] > .5; c.down = down ? c.down + STEP : Math.max(0, c.down - STEP);
+    if (!c.done) { const was = r.finish; r.step(); c.age += STEP; steps(r, .8, track, 1); for (const q of c.ghosts) if (!q.finish && q.t < 20) q.step(); const down = r.legged && r.touch[0] > .5; c.down = down ? c.down + STEP : Math.max(0, c.down - STEP);
       if (r.finish && !was) { bits.confetti(r.x[0], 2.4, .8); Sound.win(1); Sound.cheer(.7); }
       if (trainer?.fresh && !replay) { const d = r.front(); if (c.down > .5 && c.src.gen < 12) tell('down', 'Ah. Gravity.'); if (d > 3) tell('m3', 'Falling forwards counts as moving, apparently.'); if (d > 9 && c.src.gen > 6) tell('m9', 'That is very nearly a walk.'); if (d > 20) tell('m20', 'It has a rhythm now.'); }
       if (r.finish && !was) diary(`All forty metres, in ${fmt(r.finish)}!`);
-      const slow = r.t > 4 && r.front() < r.t * .35; if ((c.down > .9 && c.age > 2.2) || c.age > (replay ? 9 : c.src.gen < 25 ? 5.5 : 9) || (slow && c.age > 4.5) || (r.finish && r.t > r.finish + 1.2) || r.broken) { c.done = true; c.wait = 14; } }
+      const slow = r.t > 4 && r.front() < r.t * .35; if ((c.down > .9 && c.age > 2.2) || c.age > (replay ? 9 : c.src.first ? 4.5 : c.src.gen < 12 ? 6.5 : 15) || (slow && c.age > 4.5) || (r.finish && r.t > r.finish + 1.2) || r.broken) { c.done = true; c.wait = 14; } }
     if (time - diaryT > 7) $('diary').textContent = '';
     if (time - diaryT > 9 && !told.poke && trainer?.school.gen > 30) tell('poke', 'You can poke it, if you like.');
     camX += (r.x[0] + W / view.s * .04 - camX) * .09;

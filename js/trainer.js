@@ -28,8 +28,9 @@ class Trainer {
     if (own) { const [r] = await Pool.run(this.c.rig, this.track, [{ g: own.g, T: Sim.RACE_TIME, coach: s.coach, strict: false }]); s.champ = { ...r, g: own.g, gen: 0, attempts: own.attempts }; }
     let due = performance.now();
     while (this.live) {
-      const jobs = s.ask(), r = await Pool.run(this.c.rig, this.track, jobs); if (!this.live) return;
+      const { evo, coach } = s, jobs = s.ask(), r = await Pool.run(this.c.rig, this.track, jobs); if (!this.live) return;
       const f = s.finalist(r), [race] = await Pool.run(this.c.rig, this.track, [f]); if (!this.live) return;
+      if (s.evo !== evo || s.coach !== coach) continue; // new instructions arrived mid-round
       const o = s.tell(r, race); if (s.stale > 70) { s.restart(); o.note = 'daft'; }
       this.onGen(o, jobs.map(j => j.g));
       const now = performance.now(); due = Math.max(due + 1000 / this.rate, now); await new Promise(ok => setTimeout(ok, Math.max(0, Math.min(400, due - now))));

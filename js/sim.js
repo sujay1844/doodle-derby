@@ -102,6 +102,8 @@ function defineSim() {
         this.lax[j] = X - this.x[a]; this.lay[j] = Y - this.y[a]; this.lbx[j] = X - this.x[b]; this.lby[j] = Y - this.y[b];
       }
       // Each joint: bodies hanging off it, how far they reach, and so how strong its muscle is.
+      let span = 0; // from the middle of the torso to the farthest tip
+      for (const b of rig.bodies) for (const [x1, y1, x2, y2] of b) for (const [x, y] of [[x1, y1], [x2, y2]]) { const dx = x * SCALE + this.ox - this.x[0], dy = -y * SCALE + this.oy - this.y[0]; span = Math.max(span, Math.sqrt(dx * dx + dy * dy)); }
       this.sub = [];
       for (let j = 0; j < nj; j++) {
         const own = new Uint8Array(nb); own[this.jb[j]] = 1;
@@ -115,7 +117,7 @@ function defineSim() {
           if (b === this.jb[j]) { thick += this.cr[q]; nT++; }
         }
         thick = nT ? thick / nT : 0.08;
-        this.maxT[j] = 9.8 * M * reach * 0.42 * clamp(0.72 + thick * 2.5, 0.8, 1.35);
+        this.maxT[j] = 9.8 * M * Math.max(reach, span * 0.6) * 0.6 * clamp(0.72 + thick * 2.5, 0.8, 1.35);
       }
       // Contact slots: two ends per capsule, plus one for a kerb poking its middle.
       const ns = nc * 3; this.ns = ns;
@@ -128,13 +130,14 @@ function defineSim() {
       // Feet are whatever the drawing stands on. Anything else touching down counts as a stumble.
       const low = F(nb).fill(Infinity); let top = 0;
       for (let q = 0; q < nc; q++) { const b = this.cb[q]; low[b] = Math.min(low[b], this.y[b] + Math.min(this.c1y[q], this.c2y[q]) - this.cr[q]); top = Math.max(top, this.y[b] + Math.max(this.c1y[q], this.c2y[q]) + this.cr[q]); }
-      this.tall = top; this.foot = new Uint8Array(nb); for (let b = 0; b < nb; b++) this.foot[b] = low[b] < 0.04 + 0.1 * top ? 1 : 0;
+      this.tall = top; this.foot = new Uint8Array(nb); for (let b = 0; b < nb; b++) this.foot[b] = low[b] < 0.04 + (b ? 0.28 : 0.1) * top ? 1 : 0;
       this.legged = !this.foot[0];
+      this.keel = this.legged ? 4.7 * M * this.rootRest * this.ii[0] : 0;
       this.setGenome(genome);
     }
     setGenome(g) {
       this.genome = g;
-      this.freq = g ? 0.5 + 1.9 * (0.5 + 0.5 * squash(g[0])) : 0;
+      this.freq = g ? 0.5 + 2.6 * (0.5 + 0.5 * squash(g[0])) : 0;
     }
     think() {
       const I = this.in, g = this.genome, ph = this.phase, x = this.x[0], gy = heightAt(this.trackId, x);
@@ -244,6 +247,7 @@ function defineSim() {
     }
     substep() {
       const { x, y, a, vx, vy, w, c, s, im, ii } = this, nb = this.nb;
+      if (this.keel) w[0] += clamp(-36 * sin(a[0]) - 6.4 * w[0], -this.keel, this.keel) * H; // inner ear: legged bodies right themselves, up to a point
       for (let i = 0; i < nb; i++) { vy[i] -= this.g * H; vx[i] *= 0.9996; vy[i] *= 0.9996; w[i] *= 0.9985; }
       for (let q = 0; q < this.nc; q++) {
         this.collide(q * 3, this.cb[q], this.c1x[q], this.c1y[q], this.cr[q]); this.collide(q * 3 + 1, this.cb[q], this.c2x[q], this.c2y[q], this.cr[q]);
@@ -253,7 +257,7 @@ function defineSim() {
         const A = this.ja[j], B = this.jb[j];
         this.rax[j] = c[A] * this.lax[j] - s[A] * this.lay[j]; this.ray[j] = s[A] * this.lax[j] + c[A] * this.lay[j];
         this.rbx[j] = c[B] * this.lbx[j] - s[B] * this.lby[j]; this.rby[j] = s[B] * this.lbx[j] + c[B] * this.lby[j];
-        this.speed[j] = clamp((this.target[j] - (a[B] - a[A])) * 13, -8, 8);
+        this.speed[j] = clamp((this.target[j] - (a[B] - a[A])) * 13, -13, 13);
         const px = this.jix[j], py = this.jiy[j], t = this.jm[j] + this.jl[j] - this.ju[j];
         vx[A] -= im[A] * px; vy[A] -= im[A] * py; w[A] -= ii[A] * (this.rax[j] * py - this.ray[j] * px + t);
         vx[B] += im[B] * px; vy[B] += im[B] * py; w[B] += ii[B] * (this.rbx[j] * py - this.rby[j] * px + t);
