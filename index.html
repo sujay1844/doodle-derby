@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Doodle Derby</title>
+<meta name="claude:search" content="A browser game where you doodle a creature with a marker, it grows bones and muscles, and you watch it teach itself to walk by trial and error, then race it on five tracks. Bright cartoon stadium with a cheering crowd. Similar to genetic walkers, QWOP and Soda Constructor.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="draw">
+<canvas id="world" aria-hidden="true"></canvas>
+
+<header>
+  <h1><button id="home" type="button">Doodle Derby</button></h1>
+  <nav>
+    <button id="openStable" type="button" class="chip">My creatures</button>
+    <button id="sound" type="button" class="chip icon" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+  </nav>
+</header>
+
+<section id="draw" aria-label="Draw a creature">
+  <div class="sheet">
+    <canvas id="pad" width="1200" height="900" aria-label="Drawing sheet"></canvas>
+    <p id="padHint"><b>Draw a creature</b><span>Side view, facing right. Legs help.</span></p>
+  </div>
+  <div class="tools" role="toolbar" aria-label="Drawing tools">
+    <div id="inks" role="group" aria-label="Marker colour"></div>
+    <div id="sizes" role="group" aria-label="Marker size"></div>
+    <div role="group" aria-label="Editing">
+      <button type="button" class="tool" id="eyeTool" aria-pressed="false">Eyes</button>
+      <button type="button" class="tool" id="rubTool" aria-pressed="false">Rubber</button>
+      <button type="button" class="tool" id="undo">Undo</button>
+      <button type="button" class="tool" id="clear">Clear</button>
+    </div>
+  </div>
+  <div class="go">
+    <button type="button" id="surprise" class="btn plain">Lend me one</button>
+    <button type="button" id="alive" class="btn main" disabled>Bring it to life</button>
+    <p id="rigNote" role="status"></p>
+  </div>
+</section>
+
+<section id="learn" aria-label="Learning to walk" hidden>
+  <div class="count"><input id="name" maxlength="24" aria-label="Creature name" spellcheck="false" autocomplete="off"><p><span id="attemptWord">Attempt</span> <b id="attempt">1</b></p><p id="diary" role="status"></p></div>
+  <div class="dock">
+    <div class="graph"><canvas id="chart"></canvas><div id="marks"></div></div>
+    <div class="coach">
+      <div role="group" aria-label="Coach says" id="coach"></div>
+      <div role="group" aria-label="View" class="row"><button type="button" class="tool" id="xray" aria-pressed="false">X-ray</button><button type="button" class="tool" id="fast" aria-pressed="false">Hurry up</button><button type="button" class="tool" id="clipBtn">Make a clip</button></div>
+    </div>
+    <div class="act"><p id="form"></p><button type="button" class="btn main" id="toRace">Go racing</button></div>
+  </div>
+</section>
+
+<section id="meet" aria-label="Choose a race" hidden>
+  <div class="panel">
+    <div id="tracks" role="radiogroup" aria-label="Track"></div>
+    <div class="line"><h2 id="trackName"></h2><p id="trackBlurb"></p></div>
+    <div class="field"><div id="rivals"></div></div>
+    <p id="ready" role="status"></p>
+    <div class="row end"><button type="button" class="btn plain" id="trainHere">Train here</button><button type="button" class="btn main" id="startRace">To the start line</button></div>
+  </div>
+</section>
+
+<section id="race" aria-label="Race" hidden>
+  <div id="bar"></div>
+  <p id="call" role="status"></p>
+  <p id="big" aria-hidden="true"></p>
+  <button type="button" class="btn plain" id="skip">Skip to the result</button>
+</section>
+
+<section id="result" aria-label="Result" hidden>
+  <div class="panel">
+    <h2 id="verdict"></h2><p id="verdictSub"></p>
+    <ol id="places"></ol>
+    <div class="row end"><button type="button" class="btn plain" id="again">Run it again</button><button type="button" class="btn plain" id="moreTrain">Train here</button><button type="button" class="btn plain" id="shareBtn">Share</button><button type="button" class="btn main" id="nextRace">Next race</button></div>
+  </div>
+</section>
+
+<dialog id="stable" aria-labelledby="stableT"><form method="dialog"><h2 id="stableT">My creatures</h2><button class="tool" aria-label="Close">Close</button></form>
+  <div id="mine"></div>
+  <label for="code">Got a creature from a friend? Paste its code, or choose its card picture.</label>
+  <div class="row"><input id="code" placeholder="DD1…" autocomplete="off" spellcheck="false"><button type="button" class="tool" id="useCode">Add it</button><label class="tool file">Card picture<input id="cardFile" type="file" accept="image/png"></label></div>
+  <p id="codeNote" role="status"></p>
+</dialog>
+
+<dialog id="share" aria-labelledby="shareT"><form method="dialog"><h2 id="shareT">Share</h2><button class="tool" aria-label="Close">Close</button></form>
+  <canvas id="card" width="1000" height="1250"></canvas>
+  <p>The picture is the creature: anyone can drop this card into the game and race it.</p>
+  <div class="row"><button type="button" class="btn main" id="saveCard">Save the card</button><button type="button" class="btn plain" id="copyCode">Copy its code</button><button type="button" class="btn plain" id="enter" hidden>Enter it for others to race</button></div>
+  <div id="trainerRow" class="row" hidden><label for="trainer">Your name on the entry</label><input id="trainer" maxlength="24" autocomplete="off"></div>
+  <p id="shareNote" role="status"></p>
+</dialog>
+
+<dialog id="clip" aria-labelledby="clipT"><form method="dialog"><h2 id="clipT">First steps</h2><button class="tool" aria-label="Close">Close</button></form>
+  <div class="stage"><canvas id="film" width="720" height="1280"></canvas><video id="video" playsinline loop controls hidden></video></div>
+  <div class="row"><button type="button" class="tool" id="tall" aria-pressed="true">Tall</button><button type="button" class="tool" id="wide" aria-pressed="false">Wide</button><button type="button" class="btn main" id="saveClip" disabled>Save the clip</button></div>
+  <p id="clipNote" role="status"></p>
+</dialog>
+
+<script src="js/sim.js"></script>
+<script src="js/evo.js"></script>
+<script src="js/rig.js"></script>
+<script src="js/codec.js"></script>
+<script src="js/art.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/trainer.js"></script>
+<script src="data/house.js"></script>
+<script src="js/pad.js"></script>
+<script src="js/film.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

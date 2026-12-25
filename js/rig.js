@@ -44,16 +44,19 @@ const Rig = (() => {
   function silhouette(strokes) {
     const mask = new Uint8Array(N);
     for (const s of strokes) { const p = s.p; for (let i = 0; i < p.length; i += 2) { const j = Math.min(i + 2, p.length - 2); capsule(mask, toCell(p[i]), toCell(p[i + 1]), toCell(p[j]), toCell(p[j + 1]), Math.max(1.3, s.s / 2 / CELL)); } }
+    // The gap between two legs whose feet touch: tall, narrow and reaching the floor. Not a body.
+    let floor = 0, top = GH; for (let i = 0; i < N; i++) if (mask[i]) { floor = Math.max(floor, (i / GW) | 0); top = Math.min(top, (i / GW) | 0); }
+    const isSlot = c => { let x0 = GW, x1 = 0, y0 = GH, y1 = 0; for (let j = 0; j < N; j++) if (c[j]) { const x = j % GW, y = (j / GW) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return y1 > floor - 0.2 * (floor - top) && y1 - y0 > 1.1 * (x1 - x0) && y0 > top + 0.25 * (floor - top); };
     // Fill outlines, forgiving gaps up to about 18 units.
     const K = 3, inv = new Uint8Array(N); for (let i = 0; i < N; i++) inv[i] = mask[i] ? 0 : 1;
     const away = edt(inv), out = flood([0], i => away[i] > K * K), hole = new Uint8Array(N); let any = false;
     for (let i = 0; i < N; i++) hole[i] = away[i] > K * K && !out[i] ? 0 : 1, any = any || !hole[i];
     // Only wide chambers count: the slot between two legs is not a body.
-    if (any) { const room = new Uint8Array(N), seen = new Uint8Array(N); for (let i = 0; i < N; i++) if (!hole[i] && !seen[i]) { const c = flood([i], j => !hole[j]); let wide = 0; for (let j = 0; j < N; j++) if (c[j]) { seen[j] = 1; wide = Math.max(wide, away[j]); } if (wide > 48) for (let j = 0; j < N; j++) if (c[j]) room[j] = 1; } for (let i = 0; i < N; i++) hole[i] = room[i] ? 0 : 1; }
+    if (any) { const room = new Uint8Array(N), seen = new Uint8Array(N); for (let i = 0; i < N; i++) if (!hole[i] && !seen[i]) { const c = flood([i], j => !hole[j]); let wide = 0; for (let j = 0; j < N; j++) if (c[j]) { seen[j] = 1; wide = Math.max(wide, away[j]); } if (wide > 25 && !isSlot(c)) for (let j = 0; j < N; j++) if (c[j]) room[j] = 1; } for (let i = 0; i < N; i++) hole[i] = room[i] ? 0 : 1; }
     if (any) { const d = edt(hole); for (let i = 0; i < N; i++) if (d[i] <= (K + 1.5) * (K + 1.5)) mask[i] = 1; }
     { // Fill what is fully enclosed, except long thin slots (legs whose feet touch).
-      const o = flood([0], i => !mask[i]), solid = new Uint8Array(N); for (let i = 0; i < N; i++) solid[i] = mask[i] ? 0 : 1; const room = edt(solid);
-      for (let i = 0; i < N; i++) if (!mask[i] && !o[i]) { const c = flood([i], j => !mask[j]); let n = 0, wide = 0; for (let j = 0; j < N; j++) if (c[j]) { n++; wide = Math.max(wide, room[j]); } const slot = wide < 60 && n > 2.2 * 3.14 * Math.max(wide, 1) && n > 40; for (let j = 0; j < N; j++) if (c[j]) { if (slot) o[j] = 1; else mask[j] = 1; } }
+      const o = flood([0], i => !mask[i]);
+      for (let i = 0; i < N; i++) if (!mask[i] && !o[i]) { const c = flood([i], j => !mask[j]); const slot = isSlot(c); for (let j = 0; j < N; j++) if (c[j]) { if (slot) o[j] = 1; else mask[j] = 1; } }
     }
     // Join separate pieces with a thin neck; ignore specks.
     for (let guard = 0; guard < 12; guard++) {

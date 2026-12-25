@@ -25,7 +25,7 @@ function defineSim() {
     dash: { name: 'The Dash', blurb: 'Forty flat metres.', g: 9.8, mu: 0.95, h: () => 0 },
     hills: {
       name: 'Lumpy Hill', blurb: 'Ups, downs and tired legs.', g: 9.8, mu: 1.0,
-      h: x => smooth((x - 2) / 5) * (0.55 * sin(x * 0.62) + 0.28 * sin(x * 1.13 + 1.2) + 0.34),
+      h: x => smooth((x - 2) / 5) * (0.42 * sin(x * 0.55) + 0.13 * sin(x * 1.2 + 1.2) + 0.2),
     },
     hurdles: {
       name: 'Hurdles', blurb: 'Lift your feet. If you have feet.', g: 9.8, mu: 0.95,
@@ -123,7 +123,7 @@ function defineSim() {
       this.crx = F(ns); this.cry = F(ns); this.pn = F(ns); this.pt = F(ns); this.mn = F(ns); this.mt = F(ns); this.sb = new Int32Array(ns);
       for (let i = 0; i < ns; i++) this.sb[i] = this.cb[(i / 3) | 0];
       this.touch = F(nb); this.hit = F(nb);
-      this.t = 0; this.frame = 0; this.phase = 0; this.fell = 0; this.work = 0; this.broken = false; this.finish = 0; this.best = 0;
+      this.t = 0; this.frame = 0; this.phase = 0; this.fell = 0; this.work = 0; this.broken = false; this.finish = 0; this.best = 0; this.flown = 0;
       this.in = F(INPUTS); this.size = Math.max(0.3, this.y[0]); this.rootRest = this.y[0]; this.air = 0;
       // Feet are whatever the drawing stands on. Anything else touching down counts as a stumble.
       const low = F(nb).fill(Infinity); let top = 0;
@@ -282,18 +282,23 @@ function defineSim() {
       for (let k = 0; k < this.ns; k++) if (this.on[k] && this.pn[k] > 0) { const b = this.sb[k]; this.touch[b] = 1; this.hit[b] += this.pn[k] / H / (this.M * 9.8); any = 1; }
       for (let j = 0; j < this.nj; j++) { const e = this.jm[j] / (this.maxT[j] * H); this.effort[j] = e; this.work += e * e / this.nj / HZ; }
       for (let b = 0; b < this.nb; b++) if (!this.foot[b] && this.touch[b] === 1) { this.fell += 1 / HZ; break; }
-      this.air = any ? 0 : this.air + 1 / HZ;
+      this.air = any ? 0 : this.air + 1 / HZ; if (!any) this.flown += 1 / HZ;
       this.t += 1 / HZ; this.frame++;
       const fx = this.front(); if (fx > this.best) this.best = fx;
       if (!this.finish && fx >= LENGTH) this.finish = this.t;
       const v = this.vx[0] * this.vx[0] + this.vy[0] * this.vy[0]; if (!(v < 2500) || !(Math.abs(this.y[0]) < 60)) this.broken = true;
+    }
+    // Shove one body part (metres per second at a world point). Used for poking, never in a race.
+    shove(b, X, Y, vx, vy) {
+      const rx = X - this.x[b], ry = Y - this.y[b]; this.vx[b] += vx; this.vy[b] += vy; this.w[b] = clamp(this.w[b] + (rx * vy - ry * vx) * 0.6, -14, 14);
     }
     // Distance covered by the torso, measured from its own starting place.
     front() { return this.x[0] - this.x0[0]; }
   }
 
   // One attempt: returns a score. Creatures that finish early score past the line.
-  const COACH = { feet: 0.4, level: 0.35, calm: 0.15 };
+  const RACE_TIME = 40;
+  const COACH = { feet: 0.4, level: 0.35, calm: 0.15, hop: 0 };
   // strict: an attempt ends shortly after a fall, so staying up is learned before speed.
   function attempt(rig, genome, trackId, seconds, k = COACH, strict = false) {
     const c = new Creature(rig, genome, trackId), n = Math.round(seconds * HZ); let mark = 0, markT = 0;
@@ -307,12 +312,12 @@ function defineSim() {
     const dist = Math.min(c.front(), LENGTH), T = Math.max(c.t, 1);
     const gain = dist + (c.finish ? (seconds > 30 ? 60 - c.finish : Math.max(0, seconds - c.finish)) * 1.5 : 0);
     // Style marks: stay on your feet, stay level, do not thrash.
-    const style = 1 - k.feet * c.fell / T - k.level * Math.min(1, 1.6 * lean / T) - k.calm * Math.min(1, c.work / T);
+    const style = 1 - k.feet * c.fell / T - k.level * Math.min(1, 1.6 * lean / T) - k.calm * Math.min(1, c.work / T) + (k.hop || 0) * Math.min(1, 2 * c.flown / T);
     const score = gain * (gain > 0 ? style : 2 - style) + (strict ? 3 : 0.4) * (c.t - c.fell) / seconds;
     return { score, dist, time: c.finish, t: c.t, fell: c.fell };
   }
   const genomeSize = rig => 1 + rig.joints.length * INPUTS;
-  return { Creature, attempt, COACH, genomeSize, heightAt, TRACKS, LENGTH, SCALE, HZ, INPUTS, BACK, AHEAD, DX, ground, sin, cos, clamp };
+  return { Creature, attempt, COACH, RACE_TIME, genomeSize, heightAt, TRACKS, LENGTH, SCALE, HZ, INPUTS, BACK, AHEAD, DX, ground, sin, cos, clamp };
 }
 const Sim = defineSim();
 if (typeof module !== 'undefined') module.exports = { defineSim, Sim };

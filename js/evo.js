@@ -62,7 +62,41 @@ function defineEvo() {
     for (let j = 0; j < rig.joints.length; j++) for (let i = 0; i < INPUTS; i++) s[1 + j * INPUTS + i] = per[i];
     return s;
   }
-  return { Evo, rng, quant, Q, brainScale };
+  // A training course for one creature on one track. The caller runs the attempts, wherever it likes:
+  // const jobs = school.ask(); ...run each...; school.tell(results).
+  class School {
+    constructor(Sim, rig, track, { pop = 48, seed = 1, mean, coach = Sim.COACH } = {}) {
+      this.Sim = Sim; this.rig = rig; this.track = track; this.coach = coach; this.pop = pop; this.seed = seed;
+      this.legged = new Sim.Creature(rig, null, track).legged;
+      this.strict = this.legged; this.T = mean ? 12 : 5; this.gen = 0; this.attempts = 0; this.stood = 0;
+      this.champ = null; this.history = []; this.start(mean, mean ? 0.25 : 0.5);
+    }
+    start(mean, sigma) {
+      this.evo = new Evo(this.Sim.genomeSize(this.rig), { pop: this.pop, seed: this.seed + this.gen * 7919, mean, sigma, scale: brainScale(this.rig, this.Sim.INPUTS) });
+      this.since = 0; this.stale = 0;
+    }
+    job(g) { return { g, T: this.T, coach: this.coach, strict: this.strict }; }
+    // The last job is the reigning mean, run over the full race: the candidate for champion.
+    ask() { this.litter = this.evo.ask(); return this.litter.map(g => this.job(g)); }
+    // Which brain should be tried over a whole race next?
+    finalist(results) { let k = 0; results.forEach((r, i) => { if (r.score > results[k].score) k = i; }); return { k, g: this.litter[k], T: this.Sim.RACE_TIME, coach: this.coach, strict: false }; }
+    tell(results, race) {
+      const scores = results.map(r => r.score), idx = this.evo.tell(scores), top = results[idx[0]];
+      this.gen++; this.since++; this.attempts += results.length;
+      this.stood = Math.max(this.stood, top.t - top.fell);
+      let note = null, better = false;
+      if (!this.champ || race.score > this.champ.score) { better = true; this.champ = { ...race, g: this.litter[idx[0]], gen: this.gen, attempts: this.attempts }; this.stale = 0; } else this.stale++;
+      // Lengthen the course as it stops falling over.
+      if (top.t >= this.T - 0.05 && this.T < this.Sim.RACE_TIME && this.gen % 2 === 0) this.T = Math.min(this.Sim.RACE_TIME, this.T + (this.T > 12 ? 3 : 1));
+      // Some bodies cannot stand. After a fair try, let them crawl.
+      if (this.strict && this.gen >= 45 && this.stood < 3) { this.strict = false; this.T = 6; this.champ && (this.champ.score = -1e9); this.start(null, 0.5); note = 'crawl'; }
+      const e = { gen: this.gen, attempts: this.attempts, dist: this.champ.dist, time: this.champ.time, g: this.litter[idx[0]], first: this.litter[0], rough: this.litter[idx[idx.length >> 1]] };
+      this.history.push(e); return { better, note, top, e, idx };
+    }
+    // Shake things up when progress has dried up, starting from the champion.
+    restart(sigma = 0.3) { this.start(this.champ.g, sigma); }
+  }
+  return { Evo, School, rng, quant, Q, brainScale };
 }
 const EvoLib = defineEvo();
 if (typeof module !== 'undefined') module.exports = { defineEvo, EvoLib };

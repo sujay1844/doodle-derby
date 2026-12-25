@@ -1,0 +1,8 @@
+// node tools/scene.js outdir predir : writes scene.html showing every venue with trained creatures
+const fs = require('fs'), { HOUSE } = require('./house.js'), { Rig } = require('../js/rig.js'), path = require('path'), [, , out, pre] = process.argv, root = path.join(__dirname, '..');
+const list = ['Biscuit', 'Professor Legs', 'Brenda', 'Sir Wobbleton', 'Geoffrey', 'Mr. Stick'].map(n => { const h = HOUSE.find(h => h.name === n), f = `${pre}/${n.replace(/\W/g, '')}_dash_1.json`; return { ...h, rig: Rig.build(h.strokes).rig, g: JSON.parse(fs.readFileSync(f)).champ.g }; });
+fs.writeFileSync(`${out}/scene.html`, `<body style="margin:0;background:#000;display:grid;grid-template-columns:1fr 1fr;gap:4px"><link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One">
+${['sim', 'rig', 'art'].map(f => `<script src="file://${root}/js/${f}.js"></script>`).join('')}<script>const L=${JSON.stringify(list)};
+document.fonts.load('20px "Dela Gothic One"').then(()=>{ ['dash','night','hills','hurdles','ice','moon'].forEach((t,i)=>{const id=t==='night'?'dash':t,c=document.createElement('canvas');c.width=900;c.height=520;document.body.append(c);const g=c.getContext('2d');
+const v={W:900,H:520,x:i===5?17:i===1?38:i===3?10:4+i*2,y:0,s:i%2?78:95,floor:400},o={lanes:3,time:3+i,dark:t==='night'};Art.backdrop(g,v,id,o);Art.track(g,v,id,o);Art.arch(g,v,id,o,false);
+[2,1,0].forEach(k=>{const d=L[(i*2+k)%6],s=new Art.Skin(d),cr=new Sim.Creature(d.rig,d.g,id);while(cr.x[0]<v.x+(k-1)*2.6&&cr.t<20)cr.step();Art.shadow(g,v,cr,id,k+.5);Art.inLane(g,v,k+.5,q=>s.draw(q,cr,{time:k+i,xray:i===2&&k===1?1:0,mood:k===0?'panic':'calm'}));});Art.arch(g,v,id,o,true);});});</script>`);
