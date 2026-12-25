@@ -17,6 +17,6 @@ if (require.main === module) {
   for (const k of name === 'all' ? Object.keys(D) : name.split(',')) {
     const { rig } = Rig.build(D[k]); if (!rig) continue; const t = Date.now(); const { best } = train(rig, track, +gens, { pop: +pop, log: name === 'all' ? 0 : 15 });
     const full = Sim.attempt(rig, best.g, track, 60); console.log(k.padEnd(10), rig.joints.length + 'j', `best gen ${best.gen} v=${(best.dist / best.t).toFixed(2)} full: ${full.dist.toFixed(1)}m ${full.time.toFixed(2)}s`, ((Date.now() - t) / 1000).toFixed(1) + 's cpu');
-    require('fs').writeFileSync(`/private/tmp/claude-501/s/684999821512/scratchpad/best_${k}_${track}.json`, JSON.stringify({ rig, g: [...best.g], strokes: D[k] }));
+    require('fs').writeFileSync(`${require('os').tmpdir()}/best_${k}_${track}.json`, JSON.stringify({ rig, g: [...best.g], strokes: D[k] }));
   }
 }
