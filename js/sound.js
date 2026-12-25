@@ -32,7 +32,7 @@ const Sound = (() => {
       clearInterval(band); band = null; if (!play) return; let k = 0, next = 0; const bass = [98, 73, 98, 73, 131, 98, 147, 73], tune = [392, 0, 494, 587, 0, 494, 392, 0, 440, 0, 523, 659, 0, 523, 440, 0, 523, 494, 440, 392, 523, 0, 659, 0, 587, 494, 440, 370, 392, 0, 392, 0];
       band = setInterval(() => { if (!ready()) { next = 0; return; } if (!next || next < ac.currentTime) next = ac.currentTime + .05; while (next < ac.currentTime + .25) { const at = next - ac.currentTime; if (k % 2 === 0) tone(bass[(k >> 2) % 8] * (k % 4 ? 1.5 : 1), bass[(k >> 2) % 8] * (k % 4 ? 1.5 : 1), .13, { v: .15, at, type: 'triangle' }); else hiss(5000, 1, .03, { v: .045, at }); if (k % 4 === 2) hiss(1800, .7, .07, { v: .08, at }); const f = tune[k % 32]; if (f) tone(f, f, .11, { v: .045, at, type: 'square', a: .01 }); next += .15; k++; } }, 90);
     },
-    stream() { if (!wake()) return null; const d = ac.createMediaStreamDestination(); tap.connect(d); return { track: d.stream.getAudioTracks()[0], stop() { try { tap.disconnect(d); } catch {} } }; },
+    stream() { if (!wake()) return null; const d = ac.createMediaStreamDestination(), up = ac.createGain(), lim = ac.createDynamicsCompressor(); up.gain.value = 5; lim.threshold.value = -10; lim.ratio.value = 20; tap.connect(up); up.connect(lim); lim.connect(d); return { track: d.stream.getAudioTracks()[0], stop() { try { tap.disconnect(up); } catch {} } }; },
   };
   return api;
 })();
