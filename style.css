@@ -73,3 +73,4 @@ dialog input:not([type=file]) { flex: 1 1 180px; min-height: 48px; font-size: 16
   .graph { display: none } .dock { grid-template-columns: minmax(0, 1fr) auto; padding-block: 8px } .coach { display: flex; flex-wrap: wrap; justify-content: flex-start } #tracks { grid-template-columns: repeat(5, 90px) } .count { font-size: 15px } #attempt { font-size: 34px }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important } }
+claude-share { --claude-color: var(--ink); --claude-background: var(--paper); --claude-radius: var(--r); --claude-height: 44px } @media (max-width: 620px) { header claude-share { display: none } }
