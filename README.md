@@ -4,10 +4,6 @@ Draw a creature, watch it learn to walk, then race it.
 
 **[Play it in your browser](https://doodle-derby-livid.vercel.app)**
 
-[![Captain Pickle, a purple doodle, learns to walk and then races on hurdles, hills, ice and the moon](clips/demo.gif)](clips/demo.mp4)
-
-[Watch the full demo with sound](clips/demo.mp4) (52 seconds, 1080p).
-
 You doodle a body on a sheet of paper. The game finds its limbs, gives it bones and joints, and drops it on a track. It falls over a lot. A few hundred attempts later it has usually worked out some way of getting to the finish line, and it is rarely the way you had in mind.
 
 ## Play
@@ -50,7 +46,6 @@ There are no libraries. The one thing the page downloads is the [Shantell Sans](
 | `js/film.js` | The short clips you can export |
 | `data/house.js` | The house creatures and their trained brains |
 | `tools/` | Node scripts that trained the house creatures and test the rigging |
-| `clips/` | The demo video and its preview |
 
 ## License
 
