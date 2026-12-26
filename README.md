@@ -4,6 +4,8 @@ Draw a creature, watch it learn to walk, then race it.
 
 **[Play it in your browser](https://doodle-derby-livid.vercel.app)**
 
+<!-- PUT THE VIDEO HERE: delete this line and drag in doodle-derby-demo.mp4 -->
+
 You doodle a body on a sheet of paper. The game finds its limbs, gives it bones and joints, and drops it on a track. It falls over a lot. A few hundred attempts later it has usually worked out some way of getting to the finish line, and it is rarely the way you had in mind.
 
 ## Play
