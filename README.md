@@ -38,6 +38,8 @@ Your creatures are saved in the browser. To send one to a friend, share its text
 
 ## How it works
 
+There is a [page that explains it with live demos](https://doodle-derby-livid.vercel.app/how.html), running the real code. The short version:
+
 **From doodle to skeleton.** `js/rig.js` turns the pen strokes into a solid shape, finds the limbs, and places joints with limits.
 
 **Physics.** `js/sim.js` is a small 2D physics engine written for this game. It only uses arithmetic and square roots that every browser computes identically, so a race plays out the same on every device.
@@ -55,6 +57,7 @@ There are no libraries. The one thing the page downloads is the [Shantell Sans](
 | Path | What is in it |
 | --- | --- |
 | `js/game.js` | Screens, camera, racing, saving and sharing |
+| `how.html`, `how.css`, `js/how.js` | The explainer page and its demos |
 | `js/pad.js` | The drawing sheet |
 | `js/codec.js` | Creatures as short text codes |
 | `js/film.js` | The short clips you can export |

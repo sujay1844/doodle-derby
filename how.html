@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How a doodle learns to walk · Doodle Derby</title>
+<meta name="description" content="How Doodle Derby turns a drawing into a skeleton, gives it motors and a 131-number brain, and lets evolution work out how to run. With live demos of the real code.">
+<meta property="og:title" content="How a doodle learns to walk">
+<meta property="og:description" content="Bones from ink, motors at the joints, a 131-number brain, and evolution. Every demo runs the game's real code.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shantell+Sans:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="edges.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="how.css">
+</head>
+<body>
+<header>
+  <a class="logo" href="index.html">Doodle Derby</a>
+  <nav><button type="button" class="chip" id="pause" aria-pressed="false">Pause all</button><a class="chip" href="index.html">Play</a></nav>
+</header>
+<canvas id="hero" role="img" aria-label="Flo the flamingo, a doodle, running along a track with its bones showing"></canvas>
+
+<main>
+<h1>How a doodle learns to walk</h1>
+<p class="lede">Nobody animates the creatures in <a href="index.html">Doodle Derby</a>. You draw one, the game finds its bones and puts a motor in every joint, and a very small brain works out what to do with them by trying, over and over. Everything that moves on this page is the game's own code, running in your browser.</p>
+
+<h2>Ink becomes bones</h2>
+<p>A drawing is only a list of pen strokes, so the first job is to find a body in it. The game paints the strokes onto a coarse grid and fills them in to make one solid shape. Then it measures how far every point inside is from the nearest edge.</p>
+<p>The deepest point is the middle of the body. From the farthest tip, the game walks back to that middle, staying as deep inside the shape as it can. That path is a limb. It repeats this from the next farthest tip until nothing is left unexplained.</p>
+<figure>
+  <div class="four">
+    <div class="pad"><canvas id="ink" width="900" height="675" aria-label="Drawing sheet. Draw a creature here."></canvas><p><b>1. Ink.</b> Draw on this one</p></div>
+    <div><canvas id="solid" width="900" height="675" role="img" aria-label="The drawing filled in as one solid shape"></canvas><p><b>2. Solid.</b> One filled shape</p></div>
+    <div><canvas id="depth" width="900" height="675" role="img" aria-label="The shape shaded by depth, with a line down the middle of each limb"></canvas><p><b>3. Depth.</b> Darker is deeper</p></div>
+    <div><canvas id="bones" width="900" height="675" role="img" aria-label="The bones and joints found in the drawing"></canvas><p><b>4. Bones.</b> <span id="boneCount"></span></p></div>
+  </div>
+  <div class="row" role="group" aria-label="Choose a creature" id="picks"></div>
+</figure>
+<p>Long limbs get cut into as many as four bones, by preference where the drawing bends or gets thin, which is usually where you meant a knee to be. A creature can have up to 14 joints. If you draw something with nothing to stand on, it grows a pair of legs.</p>
+
+<h2>A muscle is a motor with a limit</h2>
+<p>Every joint has one motor. The brain can't tell it how hard to push. It can only name an angle, 60 times a second, and the motor turns that way as hard as it's able. Zero is the pose you drew. The first joint of a limb can usually swing 60 degrees either way, and the ones after it 72.</p>
+<p>How strong a motor is depends on the body's weight, the length of the limb and how thick you drew it. Fat legs really are stronger. Try being the brain yourself:</p>
+<figure>
+  <canvas id="puppet" class="stage" role="img" aria-label="Flo the flamingo, controlled by the three sliders below"></canvas>
+  <div class="sliders" id="sliders"></div>
+  <div class="row"><button type="button" class="chip" id="takeOver" aria-pressed="false">Let its brain drive</button><button type="button" class="chip" id="standUp">Back to the start</button><output id="puppetSays"></output></div>
+  <figcaption>The bands across the joints are the motors. Red pulls one way and blue the other, and a thicker band is working harder.</figcaption>
+</figure>
+
+<h2>The brain is a small table of numbers</h2>
+<p>Thirteen numbers go in. Four come from an internal clock, a pair of waves plus a pair at double speed. The rest are what the body can feel: how far it leans, how fast it's tipping and moving, how high it is, what the ground does up ahead, and whether each limb is touching the floor. The last is a constant 1, for a resting pose.</p>
+<p>Each joint has its own weight for each input. Multiply, add up, squash the result to between &minus;1 and 1, and that's the angle it asks for:</p>
+<pre><code>angle[joint] = limit × squash( sum of weight[joint][i] × input[i] )</code></pre>
+<p>There are no hidden layers and no memory apart from the clock. Flo has 10 joints, so its whole brain is 10 × 13 weights plus one number for how fast the clock ticks. That's 131 numbers. Here they are at work, and you can unplug them:</p>
+<figure>
+  <canvas id="brain" class="stage" role="img" aria-label="A trained creature running with the inputs chosen below"></canvas>
+  <canvas id="table" role="img" aria-label="The creature's weights, one row per joint and one column per input, lit up by how much each is contributing right now"></canvas>
+  <div class="row" role="group" aria-label="Inputs plugged in" id="plugs"></div>
+  <div class="row" role="group" aria-label="Choose a creature" id="brainPicks"></div>
+  <output id="brainSays"></output>
+  <figcaption>One row per joint, one column per input. A big dot is pushing its joint hard right now. The bar on the right is the angle the joint ends up asking for.</figcaption>
+</figure>
+<p>Pull out the clock and Flo gives up after 1.6 metres. Pull out everything except the clock and Biscuit still finishes, in 9.9 seconds instead of 7.4, with no idea whether it's upright. Most of these gaits are a rhythm with small corrections on top. Table is the odd one out. Without a clock it still gets there in 26 seconds, because its feet hitting the floor are enough to set off the next step.</p>
+<p>Looking ahead makes no difference on the flat, which is fair, since there's nothing to see.</p>
+
+<h2>Learning, with nobody to copy</h2>
+<p>There are no example walks to imitate. There's also no useful slope to follow, because a tiny change to a brain can turn a stride into a fall. So the game doesn't use the usual neural network training. It uses an evolution strategy called <a href="https://doi.org/10.1109/TEVC.2017.2680320">MA-ES</a>:</p>
+<ol>
+  <li>Take the current average brain and make 48 slightly different ones, in 24 pairs. Each pair tries a change and its exact opposite.</li>
+  <li>Let all 48 have a go, and rank them.</li>
+  <li>Move the average toward the best 24, listening most to the very best.</li>
+  <li>Remember which changes worked well together, and lean the next batch that way. Take bigger steps while they keep paying off, and smaller ones when they stop.</li>
+</ol>
+<p>It never needs to know why a brain was good. Here is the same optimiser on a made-up problem with two numbers instead of 131, so you can see it move. Higher ground is better. Click the top of the small hill to watch it get stuck there.</p>
+<figure>
+  <canvas id="hill" aria-label="A map with a tall hill and a small one. Click to choose where the search starts."></canvas>
+  <div class="row"><button type="button" class="chip" id="hillStep">Next batch</button><button type="button" class="chip" id="hillPlay" aria-pressed="false">Keep going</button><button type="button" class="chip" id="hillReset">Start over</button><output id="hillSays"></output></div>
+  <figcaption>Red dots are the best 24 of the batch. The outline is where the next batch will mostly land. Click anywhere on the map to start from there.</figcaption>
+</figure>
+<p>Real training can get stuck the same way, on a clumsy walk that every small change makes worse. If the game sees no improvement for 70 batches, it goes back to the best brain so far and searches more widely around it.</p>
+<p>Here is the real thing. It takes the creature you picked or drew in the first demo and trains it from scratch, on spare cores of your machine.</p>
+<figure>
+  <canvas id="school" class="stage" role="img" aria-label="The creature being trained, with eleven of its siblings as ghosts"></canvas>
+  <canvas id="chart" role="img" aria-label="Speed of every attempt, one column per batch, with a line for the best brain so far"></canvas>
+  <div class="row"><button type="button" class="btn main" id="teach">Teach it to walk</button><button type="button" class="chip" id="forget" disabled>Start over</button><output id="schoolSays"></output></div>
+  <figcaption>Each column is one batch of 48, by average speed. Red ones were in the best 24. The line is the best brain so far over a full race.</figcaption>
+</figure>
+<p>The start surprised me. I gave four of the game's creatures 960 random brains between them. The middle one of the pack ended up about where it began, but roughly 1 in 13 staggered the whole 40 metres. A body with good motors, a rhythm and some help balancing will often get somewhere by accident. Most of the learning is turning that stagger into a sprint.</p>
+
+<h2>What counts as good</h2>
+<p>The score is the distance covered plus a bonus for time to spare, multiplied by a mark for style. Style starts at 1 and loses points for time spent on the floor, for leaning and for wasted effort. The strategy buttons in the game change how much each of those costs, and that's enough to breed different animals:</p>
+<div class="scroll"><table>
+  <thead><tr><th>Strategy</th><th>Falling</th><th>Leaning</th><th>Effort</th><th>Time in the air</th></tr></thead>
+  <tbody>
+    <tr><th>Walk nicely</th><td>&minus;0.40</td><td>&minus;0.35</td><td>&minus;0.15</td><td>0</td></tr>
+    <tr><th>Stand tall</th><td>&minus;0.60</td><td>&minus;0.75</td><td>&minus;0.20</td><td>0</td></tr>
+    <tr><th>Bounce</th><td>&minus;0.40</td><td>&minus;0.30</td><td>0</td><td>+1.60</td></tr>
+    <tr><th>Flat out</th><td>&minus;0.08</td><td>0</td><td>0</td><td>0</td></tr>
+  </tbody>
+</table></div>
+<p>Lessons start short. A first attempt lasts 5 seconds and ends soon after a fall, so staying up comes before speed. The runs get longer once the best brains last the whole lesson. If a body still can't stay up for 3 seconds after 45 batches, the game drops the rule and lets it crawl.</p>
+
+<h2>The same race, every time</h2>
+<p>Underneath is a 2D physics engine written for this game, in one file of about 330 lines. Bones are capsules, joints are hinges, feet have friction, and it all moves forward 240 times a second. One core of an M4 Mac gets through about 45 minutes of running every second, which is why thousands of attempts don't take all night.</p>
+<p>You can send a creature to a friend, and they need to see the same race you did. So the physics only uses adding, subtracting, multiplying, dividing and square roots, which every browser has to round the same way. <code>Math.sin</code> isn't covered by that promise, so the engine has its own.</p>
+<figure>
+  <canvas id="twins" class="stage" role="img" aria-label="Two copies of Crabitha the crab racing over hurdles. One has a single weight changed by the smallest possible amount."></canvas>
+  <div class="row"><button type="button" class="chip" id="twinsAgain">Race them again</button></div>
+  <output id="twinsSays"></output>
+  <figcaption>Front: Crabitha. Back: Crabitha with 1 of its 183 numbers changed by 1/256, the smallest step the game can store.</figcaption>
+</figure>
+<p>This is also the tiny change problem from earlier, in the flesh. After one second you can't tell the crabs apart. Then the back one loses its stride among the hurdles, and it finishes more than three seconds behind.</p>
+
+<h2>One bit of cheating</h2>
+<p>Creatures with legs get help with balance. A gentle twist pulls the body back toward the pose you drew, with a limit on its strength, so a proper stumble still ends on the floor.</p>
+<p>I checked how much it matters by training Flo five times with it and five times without. After five batches, all five with help had finished a race, and only one without. After 40 batches everyone could finish, with a typical best of 8.2 seconds with help and 10.6 without. Biscuit, Crabitha and Mr. Stick got slower without it too, by between 4 and 21 percent. So they can all learn to run without the help, but it makes them faster and saves you from watching a lot of falling over.</p>
+
+<h2>Read the code</h2>
+<p>There are no libraries, and it's all short enough to read in a sitting. It's on <a href="https://github.com/sujay1844/doodle-derby">GitHub</a> under the MIT license.</p>
+<ul>
+  <li><a href="https://github.com/sujay1844/doodle-derby/blob/main/js/rig.js">rig.js</a> finds the bones.</li>
+  <li><a href="https://github.com/sujay1844/doodle-derby/blob/main/js/sim.js">sim.js</a> has the physics, the brain and the scoring.</li>
+  <li><a href="https://github.com/sujay1844/doodle-derby/blob/main/js/evo.js">evo.js</a> does the learning.</li>
+  <li><a href="https://github.com/sujay1844/doodle-derby/blob/main/js/how.js">how.js</a> runs the demos on this page.</li>
+</ul>
+<p class="end"><a class="btn main" href="index.html">Draw your own</a></p>
+</main>
+
+<script src="js/sim.js"></script>
+<script src="js/evo.js"></script>
+<script src="js/rig.js"></script>
+<script src="js/codec.js"></script>
+<script src="js/art.js"></script>
+<script src="js/trainer.js"></script>
+<script src="data/house.js"></script>
+<script src="js/how.js"></script>
+</body>
+</html>

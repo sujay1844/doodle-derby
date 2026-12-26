@@ -16,6 +16,7 @@
 <header>
   <h1><button id="home" type="button">Doodle Derby</button></h1>
   <nav>
+    <a class="chip" id="how" href="how.html">How it works</a>
     <button id="openStable" type="button" class="chip">My creatures</button>
     <button id="sound" type="button" class="chip icon" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4.3 9.9L7.5 9.5L12.2 5.5L11.7 11.9L11.9 17.9L12.1 18.3L7.3 14.6L4.2 14.8L4.2 14L5 9.6"/><path class="on" d="M15.5 9.1L16.5 11.1L16.7 13.2L15.7 15M17.8 6.3L19.7 10.3L19.7 15L17.9 17.3"/><path class="off" d="M15.9 9.4L20.8 14.4M20.9 9.7L15.9 14.7"/></svg></button>
     <claude-share></claude-share>
@@ -86,6 +87,7 @@
   <label for="code">Got a creature from a friend? Paste its code, or choose its card picture.</label>
   <div class="row"><input id="code" placeholder="DD1…" autocomplete="off" spellcheck="false"><button type="button" class="tool" id="useCode">Add it</button><label class="tool file">Card picture<input id="cardFile" type="file" accept="image/png"></label></div>
   <p id="codeNote" role="status"></p>
+  <p><a href="how.html" style="color: inherit">How do they learn to walk?</a></p>
 </dialog>
 
 <dialog id="share" aria-labelledby="shareT"><form method="dialog"><h2 id="shareT">Share</h2><button class="tool" aria-label="Close">Close</button></form>

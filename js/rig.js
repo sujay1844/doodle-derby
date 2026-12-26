@@ -265,6 +265,8 @@ const Rig = (() => {
     while (seg.size) { const s = seg.keys().next().value, loop = []; let k = s; while (seg.has(k)) { const b = seg.get(k); seg.delete(k); loop.push([toUnit(b[0] / 2), toUnit(b[1] / 2)]); k = key(...b); } if (loop.length > 20) loops.push(loop); }
     return loops.map(l => { for (let pass = 0; pass < 3; pass++) l = l.map((p, i) => { const a = l[(i + l.length - 1) % l.length], b = l[(i + 1) % l.length]; return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4]; }); return l.filter((_, i) => i % 3 === 0); });
   }
-  return { build, hatch, stranded, silhouette, outline, W, H: HT, MAX_JOINTS };
+  // What build() sees on the way, for the explainer page: depth in cells, and the centre lines in drawing units.
+  function middle(mask) { const D = edt(mask).map(Math.sqrt), unit = i => [toUnit(i % GW), toUnit((i / GW) | 0)], { root, limbs } = tree(mask, D); return { D, GW, GH, CELL, PAD, root: unit(root), lines: limbs.map(l => l.map(unit)) }; }
+  return { build, hatch, stranded, silhouette, outline, middle, W, H: HT, MAX_JOINTS };
 })();
 if (typeof module !== 'undefined') module.exports = { Rig };
