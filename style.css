@@ -85,4 +85,6 @@ dialog, .rival, .own { border-image-source: var(--big) } .icon, .own .tool { bor
   .graph { display: none } .dock { grid-template-columns: minmax(0, 1fr) auto; padding-block: 8px } .coach { display: flex; flex-wrap: wrap; justify-content: flex-start } .coach .tool { padding: 0 9px; font-size: 14px } #tracks { grid-template-columns: repeat(5, 90px) } .count { font-size: 15px } #attempt { font-size: 34px }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important } }
-claude-share { --claude-color: var(--ink); --claude-background: var(--paper); --claude-radius: var(--r); --claude-height: 44px } @media (max-width: 620px) { header :is(claude-share, #how) { display: none } }
+claude-share { --claude-color: var(--ink); --claude-background: var(--paper); --claude-radius: var(--r); --claude-height: 44px } @media (max-width: 680px) { #how { display: none } }
+@media (max-width: 620px) { header :is(claude-share, #openStable span) { display: none } #openStable { text-transform: capitalize } }
+@media (max-width: 460px) { #home { width: min-content; white-space: normal; font-size: 21px; line-height: 1; text-align: left } header .icon { flex: none; width: 44px } }
