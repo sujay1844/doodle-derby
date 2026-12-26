@@ -2,6 +2,8 @@
 
 Draw a creature, watch it learn to walk, then race it.
 
+**[Play it in your browser](https://doodle-derby-livid.vercel.app)**
+
 [![Captain Pickle, a purple doodle, learns to walk and then races on hurdles, hills, ice and the moon](clips/demo.gif)](clips/demo.mp4)
 
 [Watch the full demo with sound](clips/demo.mp4) (52 seconds, 1080p).
@@ -10,7 +12,7 @@ You doodle a body on a sheet of paper. The game finds its limbs, gives it bones 
 
 ## Play
 
-Open `index.html` in a browser. There is nothing to install or build. If you would rather use a local server:
+Go to https://doodle-derby-livid.vercel.app, or download this repo and open `index.html`. There is nothing to install or build. If you would rather use a local server:
 
 ```bash
 python3 -m http.server 8765
@@ -49,3 +51,7 @@ There are no libraries. The one thing the page downloads is the [Shantell Sans](
 | `data/house.js` | The house creatures and their trained brains |
 | `tools/` | Node scripts that trained the house creatures and test the rigging |
 | `clips/` | The demo video and its preview |
+
+## License
+
+[MIT](LICENSE)
