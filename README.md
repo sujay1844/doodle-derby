@@ -6,6 +6,13 @@ Draw a creature, watch it learn to walk, then race it.
 
 https://github.com/user-attachments/assets/63b9bedc-c5df-45d1-90ce-cebc8ecfd3a5
 
+<p>
+  <img src="screenshots/draw.jpg" width="49%" alt="Drawing a purple creature with orange legs on lined paper">
+  <img src="screenshots/learn.jpg" width="49%" alt="The creature learning to run, on attempt 1,104">
+  <img src="screenshots/race.jpg" width="49%" alt="A hurdles race against a crab and a giraffe">
+  <img src="screenshots/moon.jpg" width="49%" alt="A race on the moon">
+</p>
+
 You doodle a body on a sheet of paper. The game finds its limbs, gives it bones and joints, and drops it on a track. It falls over a lot. A few hundred attempts later it has usually worked out some way of getting to the finish line, and it is rarely the way you had in mind.
 
 ## Play
@@ -47,6 +54,7 @@ There are no libraries. The one thing the page downloads is the [Shantell Sans](
 | `js/codec.js` | Creatures as short text codes |
 | `js/film.js` | The short clips you can export |
 | `data/house.js` | The house creatures and their trained brains |
+| `screenshots/` | The pictures in this README |
 | `tools/` | Node scripts that trained the house creatures and test the rigging |
 
 ## License
