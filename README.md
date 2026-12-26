@@ -2,12 +2,12 @@
 
 Draw a creature, watch it learn to walk, then race it.
 
-<a href="https://doodle-derby-livid.vercel.app">
+<p><a href="https://doodle-derby-livid.vercel.app">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="screenshots/play-dark.png">
-    <img src="screenshots/play-light.png" height="56" alt="Play it in your browser">
+    <img src="screenshots/play-light.png" width="319" alt="Play it in your browser">
   </picture>
-</a>
+</a></p>
 
 https://github.com/user-attachments/assets/63b9bedc-c5df-45d1-90ce-cebc8ecfd3a5
 
