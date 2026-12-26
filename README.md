@@ -5,7 +5,7 @@ Draw a creature, watch it learn to walk, then race it.
 <p><a href="https://doodle-derby-livid.vercel.app">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="screenshots/play-dark.png">
-    <img src="screenshots/play-light.png" width="319" alt="Play it in your browser">
+    <img src="screenshots/play-light.png" width="349" alt="Play it in your browser">
   </picture>
 </a></p>
 
